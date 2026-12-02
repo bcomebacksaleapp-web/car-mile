@@ -2,6 +2,18 @@
 // Files live in ./map-library/ (named "date origin to destination.jpg"). Used as a fallback when the user has no map of their own for a route.
 window.MAP_LIBRARY = [
  {
+  "file": "2026-12-03 TFO to Nalux.jpg",
+  "date": "2026-12-03",
+  "origin": "TFO Tech (Thailand) Co., Ltd.",
+  "dest": "Nalux (Thailand) Co.,Ltd."
+ },
+ {
+  "file": "2026-12-03 Nalux to Home (Lat Pla Khao).jpg",
+  "date": "2026-12-03",
+  "origin": "Nalux (Thailand) Co.,Ltd.",
+  "dest": "Home (Lat Pla Khao)"
+ },
+ {
   "file": "2026-11-23 Home (Lat Pla Khao) to TKL.jpg",
   "date": "2026-11-23",
   "origin": "Home (Lat Pla Khao)",
