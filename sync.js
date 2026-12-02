@@ -92,16 +92,16 @@ window.Sync = (function () {
   const inScope = (p, pm) => !monthOnly() || pm[p.id] !== undefined || ym(p.start) === nowYM() || ym(p.end) === nowYM() || p.deleted;
   function schedulePush() { if (!user) return; clearTimeout(timer); timer = setTimeout(() => pushAll(), 2000); }
 
-  async function pushAll(force) {
+  async function pushAll(force, only) {
     if (!user || busy) return; busy = true; st.state = 'busy'; st.msg = 'กำลังส่ง…'; emit();
     const fails = []; const pm = force ? {} : LS('cm_pushed'); const im = force ? {} : LS('cm_imgsig');
     try {
-      const periods = (await DB.all('periods')).filter(p => inScope(p, pm)); const trips = await DB.all('trips'); const imgs = {}; (await DB.all('imgs')).forEach(i => imgs[i.id] = i);
+      const periods = (await DB.all('periods')).filter(p => only ? p.id === only : inScope(p, pm)); const trips = await DB.all('trips'); const imgs = {}; (await DB.all('imgs')).forEach(i => imgs[i.id] = i);
       // นับงานทั้งหมดก่อน เพื่อแสดงเปอร์เซ็นต์ความคืบหน้า
       let total = 0, done = 0;
       for (const p of periods) { if (pm[p.id] === p.updatedAt) continue; total++; if (!p.deleted) for (const t of trips.filter(t => t.periodId === p.id)) { const i = imgs[t.id]; if (i && im[t.id] !== i.sig) total++; } }
-      for (const x of await DB.all('exports')) if (!(x.remoteOnly || x.synced)) total++;
-      { const s0 = await DB.get('meta', 'settings'); if (s0 && s0.updatedAt && pm.settings !== s0.updatedAt) total++; }
+      if (!only) for (const x of await DB.all('exports')) if (!(x.remoteOnly || x.synced)) total++;
+      if (!only) { const s0 = await DB.get('meta', 'settings'); if (s0 && s0.updatedAt && pm.settings !== s0.updatedAt) total++; }
       const step = () => { done++; st.pct = total ? Math.min(100, Math.round(done * 100 / total)) : 100; st.msg = `กำลังส่ง… ${st.pct}% (${done}/${total})`; emit(); };
       st.pct = total ? 0 : 100; st.msg = total ? `กำลังส่ง… 0% (0/${total})` : 'ไม่มีข้อมูลใหม่ที่ต้องส่ง'; emit();
       for (const p of periods) {
@@ -113,8 +113,8 @@ window.Sync = (function () {
           pm[p.id] = p.updatedAt; step();
         } catch (e) { fails.push(`${p.start}: ${errText(e)}`); }
       }
-      for (const x of await DB.all('exports')) { if (x.remoteOnly || x.synced) continue; try { const { blob, ...meta } = x; await withTimeout(col('exports').doc(x.id).set(clean(meta))); x.synced = true; await DB.put('exports', x); step(); } catch (e) { fails.push(errText(e)); } }
-      const s = await DB.get('meta', 'settings'); if (s && s.updatedAt && pm.settings !== s.updatedAt) { try { const { key, ...d } = s; await withTimeout(col('meta').doc('settings').set(clean(d))); pm.settings = s.updatedAt; step(); } catch (e) { fails.push(errText(e)); } }
+      if (!only) for (const x of await DB.all('exports')) { if (x.remoteOnly || x.synced) continue; try { const { blob, ...meta } = x; await withTimeout(col('exports').doc(x.id).set(clean(meta))); x.synced = true; await DB.put('exports', x); step(); } catch (e) { fails.push(errText(e)); } }
+      const s = only ? null : await DB.get('meta', 'settings'); if (s && s.updatedAt && pm.settings !== s.updatedAt) { try { const { key, ...d } = s; await withTimeout(col('meta').doc('settings').set(clean(d))); pm.settings = s.updatedAt; step(); } catch (e) { fails.push(errText(e)); } }
     } catch (e) { fails.push(errText(e)); }
     SV('cm_pushed', pm); SV('cm_imgsig', im); busy = false; st.pct = null;
     if (fails.length) { st.state = 'sick'; st.msg = fails.slice(0, 3).join(' | '); } else { st.state = 'ok'; st.msg = 'ซิงก์แล้ว'; st.last = Date.now(); }
@@ -140,6 +140,12 @@ window.Sync = (function () {
     ids.forEach(id => { delete pm[id]; trips.filter(t => t.periodId === id).forEach(t => { delete im[t.id]; }); }); SV('cm_pushed', pm); SV('cm_imgsig', im);
     return pushAll();
   }
+  async function latestPeriod() { return (await DB.all('periods')).filter(p => !p.deleted).sort((a, b) => (b.start || '').localeCompare(a.start || ''))[0] || null; }
+  async function pushLatest() {                                                    // ส่งขึ้น cloud เฉพาะสัปดาห์/แผนที่ล่าสุด (ฟอร์ม + รูปแผนที่ของสัปดาห์นั้น) ไม่แตะอย่างอื่น
+    const p = await latestPeriod(); if (!p || !user) return null;
+    const pm = LS('cm_pushed'), im = LS('cm_imgsig'); delete pm[p.id]; (await DB.all('trips')).filter(t => t.periodId === p.id).forEach(t => { delete im[t.id]; }); SV('cm_pushed', pm); SV('cm_imgsig', im);
+    await pushAll(false, p.id); return p;
+  }
   async function pullImgs() {                                                      // ดึงรูปที่ยังไม่มี/ไม่ตรงจาก cloud อีกครั้ง
     if (!user) return 0; let n = 0; const imgs = {}; (await DB.all('imgs')).forEach(i => imgs[i.id] = i);
     for (const t of await DB.all('trips')) if (t.imgSig && (!imgs[t.id] || imgs[t.id].sig !== t.imgSig)) { await fetchImg(t.id); n++; }
@@ -148,5 +154,5 @@ window.Sync = (function () {
   async function localDays() { return new Set((await DB.all('trips')).map(t => t.date)).size; }
   async function markExportDeleted(id) { if (!user) return; try { await col('exports').doc(id).set({ id, deleted: true, updatedAt: Date.now() }); } catch (e) {} }
 
-  return { cloudStatus, pushMissing, pullImgs, localDays, monthOnly, setMonthOnly, backedMonths, enabled, fromFile: !!fileCfg.apiKey, setConfig, signInEmail, init, signIn, signOut, schedulePush, pushAll, markExportDeleted, status: st, onChange: f => listeners.push(f), isIn: () => !!user };
+  return { cloudStatus, pushMissing, pushLatest, pullImgs, localDays, monthOnly, setMonthOnly, backedMonths, enabled, fromFile: !!fileCfg.apiKey, setConfig, signInEmail, init, signIn, signOut, schedulePush, pushAll, markExportDeleted, status: st, onChange: f => listeners.push(f), isIn: () => !!user };
 })();

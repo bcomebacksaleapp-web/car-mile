@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 112;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 113;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -889,6 +889,7 @@
         el('label', { class: 'chk' }, el('input', { type: 'checkbox', ...(mo ? { checked: '' } : {}), onchange: e => { Sync.setMonthOnly(e.target.checked); draw(); } }),
           el('span', {}, el('b', {}, ' Sync เฉพาะเดือนปัจจุบัน'), el('br'), el('small', { class: 'muted' }, 'ซิงก์อัตโนมัติเฉพาะเดือนนี้และเดือนที่สำรองไว้แล้ว (' + months.map(mname).join(', ') + ')'))),
         monthBtn,
+        el('button', { class: 'btn block primary', onclick: async e => { e.target.textContent = '⏳ กำลังส่ง…'; const p = await Sync.pushLatest(); toast(p ? `ส่ง Map ล่าสุดขึ้น cloud แล้ว (${fmtD(p.start)} – ${fmtD(p.end)})` : 'ยังไม่มีสัปดาห์ให้ส่ง', !p); draw(); } }, 'ส่ง cloud เฉพาะ Map ล่าสุด'),
         el('button', { class: 'btn block', onclick: async () => { if (!mInfo) return; await Sync.pushMissing(mInfo.ids); toast('ส่งเดือนนี้ใหม่แล้ว'); draw(); } }, 'บังคับส่งใหม่ทั้งเดือน'),
         el('button', { class: 'btn block', onclick: () => { dlg.close(); cloudDialog(); } }, 'ดูรายการที่สำรองบน cloud แล้ว'),
         el('button', { class: 'btn block', onclick: async e => { e.target.textContent = '⏳ กำลังดึงรูป…'; const n = await Sync.pullImgs(); toast(n ? `ดึงรูปจาก cloud ${n} รูป` : 'รูปครบแล้ว'); await load(); draw(); } }, 'ดึงรูปจาก cloud อีกครั้ง'),
@@ -934,7 +935,7 @@
     else {
       sy.append(el('p', {}, el('span', { class: 'dot ' + stt.state }), ' ', stt.state === 'sick' ? 'Sick' : stt.state === 'busy' ? 'กำลังส่ง…' : stt.state === 'ok' ? 'Working' : 'ยังไม่ล็อกอิน', stt.email ? ` · ${stt.email}` : ''), el('p', { class: 'muted small' }, stt.msg + (stt.last ? ' · ล่าสุด ' + fmtDT(stt.last) : '')));
       if (stt.state === 'busy' && stt.pct != null) sy.append(el('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': String(stt.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, el('div', { class: 'bar', style: `transform:scaleX(${stt.pct / 100})` }), el('span', {}, stt.pct + '%')));
-      if (Sync.isIn()) sy.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => Sync.pushAll(true) }, 'ส่งทั้งหมดขึ้น cloud ตอนนี้'), el('button', { class: 'btn primary', onclick: syncDialog }, 'สถานะซิงก์'), el('button', { class: 'btn', onclick: cloudDialog }, 'ดูรายการที่สำรองบน cloud'), el('button', { class: 'btn', onclick: () => Sync.signOut() }, 'ออกจากระบบ')));
+      if (Sync.isIn()) sy.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => Sync.pushAll(true) }, 'ส่งทั้งหมดขึ้น cloud ตอนนี้'), el('button', { class: 'btn primary', onclick: syncDialog }, 'สถานะซิงก์'), el('button', { class: 'btn', onclick: async () => { const p = await Sync.pushLatest(); toast(p ? `ส่ง Map ล่าสุดขึ้น cloud แล้ว (${fmtD(p.start)} – ${fmtD(p.end)})` : 'ยังไม่มีสัปดาห์ให้ส่ง', !p); rSettings(); } }, 'ส่ง cloud เฉพาะ Map ล่าสุด'), el('button', { class: 'btn', onclick: cloudDialog }, 'ดูรายการที่สำรองบน cloud'), el('button', { class: 'btn', onclick: () => Sync.signOut() }, 'ออกจากระบบ')));
       else {
         const em = el('input', { type: 'email', placeholder: 'อีเมล', autocomplete: 'username' }), pw = el('input', { type: 'password', placeholder: 'รหัสผ่าน', autocomplete: 'current-password' });
         sy.append(el('label', {}, 'อีเมล', em), el('label', {}, 'รหัสผ่าน', pw),
