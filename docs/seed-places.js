@@ -1,0 +1,61 @@
+// Place names taken from the reference Car Mile forms (Origin / Destination columns) — every distinct name, most used first,
+// exactly as written in the files (spelling variants of the same place are merged by ignoring case/spaces).
+// New names here are merged into the saved place list on the next load; names the user already got are not re-added after deleting them.
+window.SEED_PLACES = [
+  "Home (Lat Pla Khao)",
+  "UENO CHEMICAL CO. LTD",
+  "Thai Kitahara Ltd.",
+  "Happy Inn Resort",
+  "Yushiro (Thailand) Co., Ltd.",
+  "SIKA (YOKOHAMA RUBBER)",
+  "Smile Place Hotel",
+  "TKL",
+  "Siam Yuken",
+  "BPC",
+  "On Rak Resort",
+  "AIA Residence",
+  "IRAN Embassy",
+  "Yanagawa Techno Forge",
+  "Thai Amtec",
+  "Un Rak Resort",
+  "TFO Tech (Thailand) Co., Ltd.",
+  "Panasonic Ayuthaya",
+  "TFO",
+  "Matsui (Asia) Co., Ltd.",
+  "Baan Klang Noen Resort",
+  "HANWA METAL",
+  "TKL Ayutthaya",
+  "TKL Kabinburi",
+  "Varin Resort",
+  "Hanwa Metals",
+  "Kokubo rock ice",
+  "Hotel Comfirm 331",
+  "LEO Residence",
+  "SARAYA MFG",
+  "Varin hotel",
+  "Azbil (Thailand) Co., Ltd.",
+  "PTT Station (Laksi)",
+  "Thai Kitahara Ltd. Chonburi",
+  "Embassy of IR Iran",
+  "Bualuang Phan Thong",
+  "Varee Resort",
+  "Baan Mae Residence",
+  "KEW",
+  "Hanwa",
+  "Dai ichi",
+  "IEAT WellGlow",
+  "Factory K.Wiwat",
+  "SIAM YUKEN CO.,LTD.",
+  "YTT",
+  "Temco Co., Ltd.",
+  "Smile Place",
+  "Yushiro",
+  "TFO TECH",
+  "PTT EASTERN SEABOARD"
+];
+
+// Groups of names that are the same place (first = main name). Applied once; can be changed in the Manager tab.
+window.SEED_SAME = [['TKL', 'TKL Ayutthaya', 'Thai Kitahara Ltd.']];
+
+// Pairs the user confirmed are DIFFERENT places (other branches) — never suggested as "same place".
+window.SEED_DIFFERENT = [['TKL', 'TKL Kabinburi'], ['TKL Ayutthaya', 'TKL Kabinburi'], ['Thai Kitahara Ltd.', 'Thai Kitahara Ltd. Chonburi'], ['TKL', 'Thai Kitahara Ltd. Chonburi']];
