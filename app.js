@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 107;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 108;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -884,6 +884,7 @@
     const chipRow = (cur, opts, fn) => el('div', { class: 'chips solo' }, opts.map(([v, l]) => el('button', { class: 'chip' + (cur === v ? ' on' : ''), onclick: () => { fn(v); rSettings(); } }, l)));
     root.append(el('div', { class: 'card' }, el('h3', {}, 'หน้าตาแอป'),
       el('div', { class: 'small muted' }, 'รูปแบบ'), chipRow(uiNow, [['classic', 'ดั้งเดิม'], ['modern', 'ทันสมัย']], v => { lsSet('cm_ui', v); applyUI(v); }),
+      el('div', { class: 'small muted' }, 'ธีมสี (ใช้กับรูปแบบดั้งเดิม)'), chipRow(lsGet('cm_skin') || '', [['', 'เริ่มต้น (เขียว)'], ['checkin', 'Check-in (กรมท่า)'], ['aqua', 'Aqua']], v => { lsSet('cm_skin', v || null); applySkin(v || null); }),
       el('div', { class: 'small muted' }, 'โหมดสี'), chipRow(modeNow, [['', 'ตามระบบ'], ['light', 'สว่าง'], ['dark', 'มืด']], v => { lsSet('cm_theme', v || null); applyTheme(v || null); }),
       el('p', { class: 'muted small' }, 'ค่าเริ่มต้นคือรูปแบบดั้งเดิม · เลือกแล้วจำไว้ในเบราว์เซอร์นี้ · ปุ่มดวงอาทิตย์/พระจันทร์ที่แถบบนสลับสว่าง/มืดได้ทันที')));
     root.append(el('div', { class: 'card' }, el('h3', {}, 'ข้อมูลในฟอร์ม'), inp('name', 'Applicant Name'), inp('carNo', 'Car no'), inp('rate', 'อัตรา ฿/km (รถส่วนตัว) — รถบริษัทเคลมตามจริง: ใส่ 0', { type: 'number', step: '0.5' }), el('div', { class: 'two' },
@@ -1282,13 +1283,14 @@
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; const b = $('#themebtn'); if (b) b.replaceChildren(ic((t ? t === 'dark' : darkMQ.matches) ? 'sun' : 'moon')); }
+  function applySkin(k) { if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = ({ checkin: '#0f172a', aqua: '#96cbcf' })[k] || '#0a7a6f'; }
   function applyUI(u) { u = u === 'modern' ? 'modern' : 'classic'; $('#css-classic').disabled = u !== 'classic'; $('#css-modern').disabled = u !== 'modern'; document.documentElement.dataset.ui = u; }
   async function boot() {
     document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
     // คลิกที่ไหนก็ได้ในช่องวันที่ = เปิดปฏิทิน (คลิกที่ไอคอนปฏิทินของเบราว์เซอร์เปิดเอง)
     document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (!i || i.disabled || i.readOnly || typeof i.showPicker !== 'function') return; if (e.offsetX > i.clientWidth - 44) return; try { i.showPicker(); } catch (err) {} });
     enhanceDates(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) enhanceDates(n.matches && n.matches('input[type=date]') ? n.parentNode : n); }))).observe(document.body, { childList: true, subtree: true });
-    applyUI(lsGet('cm_ui') || 'classic'); applyTheme(lsGet('cm_theme'));
+    applyUI(lsGet('cm_ui') || 'classic'); applyTheme(lsGet('cm_theme')); applySkin(lsGet('cm_skin'));
     $('#themebtn').addEventListener('click', () => { const next = ((document.documentElement.dataset.theme || (darkMQ.matches ? 'dark' : 'light')) === 'dark') ? 'light' : 'dark'; lsSet('cm_theme', next); applyTheme(next); if (S.view === 'settings') rSettings(); });
     const paintSync = () => { const b = $('#syncbtn'); b.hidden = !Sync.enabled; if (!Sync.enabled) return; const st = Sync.status.state; b.replaceChildren(el('span', { class: 'dot ' + st }), (st === 'busy' && Sync.status.pct != null ? `กำลังส่ง ${Sync.status.pct}%` : ({ ok: 'ซิงก์แล้ว', busy: 'กำลังส่ง…', sick: 'ซิงก์ผิดพลาด', off: 'ยังไม่ล็อกอิน' })[st]) || 'ซิงก์'); };
     await load(); await autoPull(S.trips);

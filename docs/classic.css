@@ -183,3 +183,18 @@ dialog.bigmap{width:min(94vw,640px)}
 .navbtns[hidden]{display:none!important}
 
 .progress{position:relative;height:22px;border-radius:11px;background:rgba(127,127,127,.2);overflow:hidden;margin:8px 0}.progress .bar{height:100%;width:100%;transform-origin:left center;background:var(--primary,#0a7a6f);transition:transform .25s}.progress span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;mix-blend-mode:normal;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+
+/* ธีมสี (Skin) แบบโปรเจกต์ Check-in — ใช้กับรูปแบบ "ดั้งเดิม": data-skin=checkin (กรมท่า/น้ำเงิน) · data-skin=aqua (Pantone 14-4812 #96cbcf) */
+:root[data-skin=checkin]{--bg:#eef2f6;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#dde3ea;--pri:#1e40af;--pri-ink:#fff;--bad:#b91c1c;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root[data-skin=checkin]:not([data-theme=light]){--bg:#0b1220;--card:#131c2e;--ink:#e2e8f0;--mut:#94a3b8;--line:#243045;--pri:#60a5fa;--pri-ink:#0b1220;--bad:#fca5a5;--warn:#fbbf24}}
+:root[data-skin=checkin][data-theme=dark]{--bg:#0b1220;--card:#131c2e;--ink:#e2e8f0;--mut:#94a3b8;--line:#243045;--pri:#60a5fa;--pri-ink:#0b1220;--bad:#fca5a5;--warn:#fbbf24}
+:root[data-skin=checkin] body{font-family:'Sarabun','Segoe UI',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+:root[data-skin=checkin] .topbar{background:#0f172a;color:#fff;box-shadow:0 1px 0 #ffffff14}
+:root[data-skin=checkin] .topbar .iconbtn,:root[data-skin=checkin] .topbar .pill{background:#ffffff12;border:1px solid #ffffff26;color:#fff}
+:root[data-skin=checkin] .btn,:root[data-skin=checkin] button{border-radius:6px}
+
+:root[data-skin=aqua]{--bg:#eef7f8;--card:#fff;--ink:#0d3a3f;--mut:#4f7c80;--line:#cfe6e8;--pri:#2f7f86;--pri-ink:#fff;--bad:#b91c1c;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root[data-skin=aqua]:not([data-theme=light]){--bg:#0e2224;--card:#14302f;--ink:#e3f4f5;--mut:#9cc6c9;--line:#24484a;--pri:#96cbcf;--pri-ink:#0d3a3f;--bad:#fca5a5;--warn:#fbbf24}}
+:root[data-skin=aqua][data-theme=dark]{--bg:#0e2224;--card:#14302f;--ink:#e3f4f5;--mut:#9cc6c9;--line:#24484a;--pri:#96cbcf;--pri-ink:#0d3a3f;--bad:#fca5a5;--warn:#fbbf24}
+:root[data-skin=aqua] .topbar{background:#96cbcf;color:#0d3a3f;box-shadow:none}
+:root[data-skin=aqua] .topbar .iconbtn,:root[data-skin=aqua] .topbar .pill{background:#ffffff59;border:1px solid #ffffff99;color:#0d3a3f}
