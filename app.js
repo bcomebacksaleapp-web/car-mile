@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 113;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 114;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -945,7 +945,12 @@
       if (!Sync.fromFile) sy.append(el('div', { class: 'row' }, el('button', { class: 'btn danger', onclick: () => { if (!confirm('ล้าง Firebase config ที่กรอกไว้ในเครื่องนี้? (ข้อมูลในแอปไม่หาย)')) return; Sync.setConfig(null); location.reload(); } }, 'ล้าง/เปลี่ยน config')));
     }
     root.append(sy);
-    root.append(el('p', { class: 'muted small pad' }, `ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ (IndexedDB) · เวอร์ชันแอป ${APP_V}`));
+    const about = el('div', { class: 'card' }, el('h3', {}, 'เกี่ยวกับแอป (About)'), el('p', {}, el('b', {}, 'Car Mile'), ` เวอร์ชัน ${APP_V}`));
+    const row = (k, v) => about.append(el('div', { class: 'sheetrow' }, el('span', { class: 'muted' }, k), el('b', {}, v)));
+    row('คลังแผนที่', `${(window.MAP_LIBRARY || []).length} รูป`); row('โหมดการใช้งาน', (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'แอปบน Home Screen' : 'เบราว์เซอร์'); row('แหล่งที่เปิด', location.host || 'ไฟล์ในเครื่อง');
+    if ('caches' in window) caches.keys().then(k => { const c = k.find(x => x.startsWith('carmile-')); if (c) row('แคชแอป', c); }).catch(() => {});
+    about.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: async () => { try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update())); } catch (e) {} location.reload(); } }, 'เช็กอัปเดต / โหลดใหม่')), el('p', { class: 'muted small' }, 'ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ (IndexedDB) ไม่หายเมื่ออัปเดตแอป'));
+    root.append(about);
   }
 
   // ---------- รูปแผนที่ประจำเส้นทาง: (1) ที่ผู้ใช้เคยแนบ/คีย์เอง (cache) → (2) คลังแผนที่เก่าจากไฟล์อ้างอิง (map-library/) ----------
