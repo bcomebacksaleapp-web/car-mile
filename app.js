@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 109;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 110;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -916,7 +916,8 @@
       el('label', {}, 'เตือนถ้าเกิน (km)', el('input', { type: 'number', min: '0', inputmode: 'numeric', value: s.kmMax == null ? 480 : s.kmMax, onchange: e => { s.kmMax = e.target.value === '' ? 480 : Math.max(0, Number(e.target.value)); saveSettings(); } }))),
     el('p', { class: 'muted small' }, 'ปรับเกณฑ์เตือนระยะทางรวมต่อชีทได้ทุกเมื่อ · ใส่ 0 = ไม่เตือนด้านนั้น · ค่าตั้งต้น 300 / 480 km'),
     el('label', { class: 'chk' }, el('input', { type: 'checkbox', ...(s.provinceInExcel === false ? {} : { checked: '' }), onchange: e => { s.provinceInExcel = e.target.checked; saveSettings(); } }), ' ใส่ "#จังหวัด" ต่อท้ายชื่อสถานที่ในไฟล์ Excel (ถ้าตั้งจังหวัดไว้)'),
-    el('label', {}, 'สถานที่ที่ใช้บ่อย', places)));
+    el('label', {}, 'สถานที่ที่ใช้บ่อย', places),
+    el('button', { class: 'btn primary block', onclick: async () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); s.places = places.value.split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean); await saveSettings(); toast('บันทึกข้อมูลในฟอร์มแล้ว'); } }, 'บันทึก')));
     const libCard = el('div', { class: 'card' }, el('h3', {}, 'โฟลเดอร์แผนที่เก่า (map-library)'), el('p', { class: 'small', id: 'libdirinfo' }, '⏳'),
       el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: pickLibDir }, ic('folder', 'sm'), 'เลือก/เปลี่ยนโฟลเดอร์'), el('button', { class: 'btn', onclick: async () => { const n = await scanLibDir(true); toast(n < 0 ? 'ยังไม่ได้อนุญาตโฟลเดอร์' : `อ่านโฟลเดอร์แล้ว พบรูปใหม่ ${n} รูป`, n < 0); rSettings(); } }, 'อ่านโฟลเดอร์ใหม่'), el('button', { class: 'btn', onclick: clearLibDir }, 'ใช้ค่าเริ่มต้น')),
       el('p', { class: 'muted small' }, 'เลือกโฟลเดอร์ไหนก็ได้ที่เก็บรูป Google Maps ตั้งชื่อไฟล์เป็น "2026-11-23 ต้นทาง to ปลายทาง.jpg" แอปจะดึงรูปจากที่นั่นก่อน ถ้าไม่เลือกใช้โฟลเดอร์ map-library ในโฟลเดอร์แอป (ใช้ Chrome/Edge)'));
