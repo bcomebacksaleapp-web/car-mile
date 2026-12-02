@@ -84,13 +84,19 @@ window.Sync = (function () {
     try { const s = await withTimeout(col('imgs').doc(id).get()); if (s.exists) { const d = s.data(); await DB.put('imgs', { id, data: d.data, w: d.w, h: d.h, sig: d.sig, bytes: d.data.length }); const m = LS('cm_imgsig'); m[id] = d.sig; SV('cm_imgsig', m); onRemote(); } } catch (e) {}
   }
 
+  // ตัวเลือก "Sync เฉพาะเดือนปัจจุบัน" (เปิด/ปิดได้ ค่าเริ่มต้นปิด): ส่งเฉพาะเดือนนี้ + เดือนที่เคยสำรองไว้แล้ว
+  const ym = d => (d || '').slice(0, 7), nowYM = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const monthOnly = () => localStorage.getItem('cm_synconly') === '1';
+  const setMonthOnly = v => { try { localStorage.setItem('cm_synconly', v ? '1' : '0'); } catch (e) {} };
+  async function backedMonths() { const pm = LS('cm_pushed'), set = new Set([nowYM()]); for (const p of await DB.all('periods')) if (pm[p.id] === p.updatedAt && !p.deleted) { set.add(ym(p.start)); set.add(ym(p.end)); } return [...set].sort(); }
+  const inScope = (p, pm) => !monthOnly() || pm[p.id] !== undefined || ym(p.start) === nowYM() || ym(p.end) === nowYM() || p.deleted;
   function schedulePush() { if (!user) return; clearTimeout(timer); timer = setTimeout(() => pushAll(), 2000); }
 
   async function pushAll(force) {
     if (!user || busy) return; busy = true; st.state = 'busy'; st.msg = 'กำลังส่ง…'; emit();
     const fails = []; const pm = force ? {} : LS('cm_pushed'); const im = force ? {} : LS('cm_imgsig');
     try {
-      const periods = await DB.all('periods'); const trips = await DB.all('trips'); const imgs = {}; (await DB.all('imgs')).forEach(i => imgs[i.id] = i);
+      const periods = (await DB.all('periods')).filter(p => inScope(p, pm)); const trips = await DB.all('trips'); const imgs = {}; (await DB.all('imgs')).forEach(i => imgs[i.id] = i);
       // นับงานทั้งหมดก่อน เพื่อแสดงเปอร์เซ็นต์ความคืบหน้า
       let total = 0, done = 0;
       for (const p of periods) { if (pm[p.id] === p.updatedAt) continue; total++; if (!p.deleted) for (const t of trips.filter(t => t.periodId === p.id)) { const i = imgs[t.id]; if (i && im[t.id] !== i.sig) total++; } }
@@ -125,14 +131,22 @@ window.Sync = (function () {
       const status = !c || c.deleted ? 'missing' : (c.updatedAt || 0) < (p.updatedAt || 0) ? 'newer' : imgUp < need.length ? 'img' : 'ok';
       rows.push({ id: p.id, start: p.start, end: p.end, no: p.no, local: mine.length, cloud: c && !c.deleted ? (c.trips || []).length : 0, imgLocal: need.length, imgUp, status });
     }
-    return { rows, cloudOnly: Object.values(cloud).filter(c => !c.deleted && !rows.find(r => r.id === c.id)).length, last: st.last };
+    const m = nowYM(), days = arr => new Set(arr.filter(t => ym(t.date) === m).map(t => t.date)).size;
+    const month = { ym: m, local: days(trips), cloud: days(Object.values(cloud).filter(c => !c.deleted).flatMap(c => c.trips || [])), ids: rows.filter(r => ym(r.start) === m || ym(r.end) === m).map(r => r.id) };
+    return { rows, cloudOnly: Object.values(cloud).filter(c => !c.deleted && !rows.find(r => r.id === c.id)).length, last: st.last, month };
   }
   async function pushMissing(ids) {                                                // ส่งเฉพาะที่ขาด: ล้างบันทึก "ส่งแล้ว" ของสัปดาห์เหล่านั้นแล้วส่งใหม่
     const pm = LS('cm_pushed'), im = LS('cm_imgsig'), trips = await DB.all('trips');
     ids.forEach(id => { delete pm[id]; trips.filter(t => t.periodId === id).forEach(t => { delete im[t.id]; }); }); SV('cm_pushed', pm); SV('cm_imgsig', im);
     return pushAll();
   }
+  async function pullImgs() {                                                      // ดึงรูปที่ยังไม่มี/ไม่ตรงจาก cloud อีกครั้ง
+    if (!user) return 0; let n = 0; const imgs = {}; (await DB.all('imgs')).forEach(i => imgs[i.id] = i);
+    for (const t of await DB.all('trips')) if (t.imgSig && (!imgs[t.id] || imgs[t.id].sig !== t.imgSig)) { await fetchImg(t.id); n++; }
+    return n;
+  }
+  async function localDays() { return new Set((await DB.all('trips')).map(t => t.date)).size; }
   async function markExportDeleted(id) { if (!user) return; try { await col('exports').doc(id).set({ id, deleted: true, updatedAt: Date.now() }); } catch (e) {} }
 
-  return { cloudStatus, pushMissing, enabled, fromFile: !!fileCfg.apiKey, setConfig, signInEmail, init, signIn, signOut, schedulePush, pushAll, markExportDeleted, status: st, onChange: f => listeners.push(f), isIn: () => !!user };
+  return { cloudStatus, pushMissing, pullImgs, localDays, monthOnly, setMonthOnly, backedMonths, enabled, fromFile: !!fileCfg.apiKey, setConfig, signInEmail, init, signIn, signOut, schedulePush, pushAll, markExportDeleted, status: st, onChange: f => listeners.push(f), isIn: () => !!user };
 })();

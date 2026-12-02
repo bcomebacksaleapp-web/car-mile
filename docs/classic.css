@@ -198,3 +198,6 @@ dialog.bigmap{width:min(94vw,640px)}
 :root[data-skin=aqua][data-theme=dark]{--bg:#0e2224;--card:#14302f;--ink:#e3f4f5;--mut:#9cc6c9;--line:#24484a;--pri:#96cbcf;--pri-ink:#0d3a3f;--bad:#fca5a5;--warn:#fbbf24}
 :root[data-skin=aqua] .topbar{background:#96cbcf;color:#0d3a3f;box-shadow:none}
 :root[data-skin=aqua] .topbar .iconbtn,:root[data-skin=aqua] .topbar .pill{background:#ffffff59;border:1px solid #ffffff99;color:#0d3a3f}
+
+.btn.block{display:block;width:100%;margin:8px 0;text-align:center}
+.syncword{font-weight:700;font-size:1.05rem}.syncword.ok{color:#16a34a}.syncword.sick{color:var(--bad)}

@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 108;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 109;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -875,6 +875,30 @@
         el('div', { class: 'row' }, el('button', { class: 'btn primary', ...(todo.length ? {} : { disabled: '' }), onclick: async () => { dlg.close(); await Sync.pushMissing(todo.map(x => x.id)); } }, `ส่งเฉพาะที่ขาด (${todo.length})`)));
     } catch (e) { body.replaceChildren(el('p', { class: 'warn' }, 'อ่านจาก cloud ไม่ได้: ' + (e && e.message || e))); }
   }
+  async function syncDialog() {                                                            // สถานะซิงก์ (แบบ Check-in): บัญชี · ติดต่อ cloud ล่าสุด · Working/Sick · เฉพาะเดือนนี้ · ส่งใหม่ · ดึงรูป
+    const dlg = el('dialog', { class: 'pairdlg' }); dlg.addEventListener('close', () => dlg.remove()); document.body.append(dlg);
+    const mname = x => new Date(x + '-01T00:00').toLocaleString('th-TH-u-ca-gregory', { month: 'long', year: 'numeric' });
+    const draw = async () => {
+      const stt = Sync.status, days = await Sync.localDays(), months = await Sync.backedMonths(), mo = Sync.monthOnly();
+      const word = stt.state === 'ok' ? 'Working' : stt.state === 'sick' ? 'Sick' : stt.state === 'busy' ? 'กำลังส่ง…' : 'ยังไม่ล็อกอิน';
+      const monthBtn = el('button', { class: 'btn block' }, '⏳ กำลังเช็กเดือนนี้…'); let mInfo = null;
+      dlg.replaceChildren(el('h3', {}, 'สถานะซิงก์'),
+        el('p', {}, 'บัญชี: ' + (stt.email || '—')), el('p', {}, 'ติดต่อ cloud ล่าสุด: ' + (stt.last ? fmtDT(stt.last) : '—')), el('p', {}, `ข้อมูลในเครื่อง: ${days} วัน`),
+        el('p', { class: 'syncword ' + stt.state }, el('span', { class: 'dot ' + stt.state }), ' ', word), stt.state === 'sick' ? el('p', { class: 'warn small' }, stt.msg) : null,
+        stt.state === 'busy' && stt.pct != null ? el('div', { class: 'progress' }, el('div', { class: 'bar', style: `transform:scaleX(${stt.pct / 100})` }), el('span', {}, stt.pct + '%')) : null,
+        el('label', { class: 'chk' }, el('input', { type: 'checkbox', ...(mo ? { checked: '' } : {}), onchange: e => { Sync.setMonthOnly(e.target.checked); draw(); } }),
+          el('span', {}, el('b', {}, ' Sync เฉพาะเดือนปัจจุบัน'), el('br'), el('small', { class: 'muted' }, 'ซิงก์อัตโนมัติเฉพาะเดือนนี้และเดือนที่สำรองไว้แล้ว (' + months.map(mname).join(', ') + ')'))),
+        monthBtn,
+        el('button', { class: 'btn block', onclick: async () => { if (!mInfo) return; await Sync.pushMissing(mInfo.ids); toast('ส่งเดือนนี้ใหม่แล้ว'); draw(); } }, 'บังคับส่งใหม่ทั้งเดือน'),
+        el('button', { class: 'btn block', onclick: () => { dlg.close(); cloudDialog(); } }, 'ดูรายการที่สำรองบน cloud แล้ว'),
+        el('button', { class: 'btn block', onclick: async e => { e.target.textContent = '⏳ กำลังดึงรูป…'; const n = await Sync.pullImgs(); toast(n ? `ดึงรูปจาก cloud ${n} รูป` : 'รูปครบแล้ว'); await load(); draw(); } }, 'ดึงรูปจาก cloud อีกครั้ง'),
+        el('button', { class: 'btn block', onclick: () => { dlg.close(); Sync.signOut(); } }, 'ออกจากระบบ'),
+        el('button', { class: 'btn block', onclick: () => dlg.close() }, 'ปิด'));
+      try { const r = await Sync.cloudStatus(); mInfo = r.month; const ok = r.month.cloud >= r.month.local; monthBtn.textContent = ok ? `✓ เดือน ${mname(r.month.ym)} อยู่บน cloud ครบแล้ว (${r.month.cloud} วัน)` : `⬆ เดือน ${mname(r.month.ym)} ขึ้น cloud ${r.month.cloud}/${r.month.local} วัน — กดเพื่อส่งที่ขาด`; if (!ok) monthBtn.onclick = async () => { await Sync.pushMissing(r.month.ids); draw(); }; }
+      catch (e) { monthBtn.textContent = 'เช็กสถานะเดือนนี้ไม่ได้: ' + (e && e.message || e); }
+    };
+    dlg.showModal(); draw();
+  }
   function rSettings() {
     const root = $('#v-settings'); root.replaceChildren();
     const s = S.settings;
@@ -909,7 +933,7 @@
     else {
       sy.append(el('p', {}, el('span', { class: 'dot ' + stt.state }), ' ', stt.state === 'sick' ? 'Sick' : stt.state === 'busy' ? 'กำลังส่ง…' : stt.state === 'ok' ? 'Working' : 'ยังไม่ล็อกอิน', stt.email ? ` · ${stt.email}` : ''), el('p', { class: 'muted small' }, stt.msg + (stt.last ? ' · ล่าสุด ' + fmtDT(stt.last) : '')));
       if (stt.state === 'busy' && stt.pct != null) sy.append(el('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': String(stt.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, el('div', { class: 'bar', style: `transform:scaleX(${stt.pct / 100})` }), el('span', {}, stt.pct + '%')));
-      if (Sync.isIn()) sy.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => Sync.pushAll(true) }, 'ส่งทั้งหมดขึ้น cloud ตอนนี้'), el('button', { class: 'btn', onclick: cloudDialog }, 'ดูรายการที่สำรองบน cloud'), el('button', { class: 'btn', onclick: () => Sync.signOut() }, 'ออกจากระบบ')));
+      if (Sync.isIn()) sy.append(el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => Sync.pushAll(true) }, 'ส่งทั้งหมดขึ้น cloud ตอนนี้'), el('button', { class: 'btn primary', onclick: syncDialog }, 'สถานะซิงก์'), el('button', { class: 'btn', onclick: cloudDialog }, 'ดูรายการที่สำรองบน cloud'), el('button', { class: 'btn', onclick: () => Sync.signOut() }, 'ออกจากระบบ')));
       else {
         const em = el('input', { type: 'email', placeholder: 'อีเมล', autocomplete: 'username' }), pw = el('input', { type: 'password', placeholder: 'รหัสผ่าน', autocomplete: 'current-password' });
         sy.append(el('label', {}, 'อีเมล', em), el('label', {}, 'รหัสผ่าน', pw),
