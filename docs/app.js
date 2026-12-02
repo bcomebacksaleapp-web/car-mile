@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 110;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 111;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -967,12 +967,14 @@
       if (!isLibSrc(img.src)) { const pr = (S.settings.mapPairs = S.settings.mapPairs || {}); if (!pr[key] || pr[key].status !== 'verified') pr[key] = Object.assign({}, pr[key], { status: 'verified', at: Date.now() }); }   // คีย์เอง = ยืนยันแล้ว
     }
   }
-  async function resolveRouteImg(o, d) {
+  async function resolveRouteImg(o, d, noRev) {
     const key = routeKeyOf(o, d), c = await DB.get('imgs', 'route:' + key);
     if (c && c.data) return { img: { data: c.data, w: c.w, h: c.h, sig: c.sig, bytes: c.bytes, src: c.src || 'user' }, source: 'cache' };
-    const e = libFor(o, d); if (!e) return null;
-    if (((S.settings.mapPairs || {})[key] || {}).status === 'rejected') return null;                 // ผู้ใช้ปฏิเสธคู่นี้แล้ว
-    try { const blob = await fetchBlob('map-library/' + encodeURIComponent(e.file)); if (!blob.size) return null; return { img: Object.assign(await compress(blob), { src: 'library:' + e.file }), source: 'library', entry: e }; } catch (err) { return null; }
+    const e = libFor(o, d);
+    if (e && ((S.settings.mapPairs || {})[key] || {}).status !== 'rejected') {                 // ผู้ใช้ปฏิเสธคู่นี้แล้ว = ไม่ใช้
+      try { const blob = await fetchBlob('map-library/' + encodeURIComponent(e.file)); if (blob.size) return { img: Object.assign(await compress(blob), { src: 'library:' + e.file }), source: 'library', entry: e }; } catch (err) {}
+    }
+    return noRev ? null : resolveRouteImg(d, o, true);                                          // ไม่มีรูปทิศนี้ → ใช้รูปของทิศกลับ (เส้นทางเดียวกัน)
   }
   // ---- "เป็นที่เดียวกัน": ชื่อต่างกันแต่เป็นที่เดียวกัน ใช้แผนที่/ระยะทาง/คู่ที่ตรวจร่วมกัน โดยไม่ต้องเปลี่ยนชื่อในเที่ยว ----
   async function rekeyAll() {                                                          // คำนวณคีย์ของค่าที่บันทึกไว้ใหม่ หลังเปลี่ยนการจับกลุ่ม
