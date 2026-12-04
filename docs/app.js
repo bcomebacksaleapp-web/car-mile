@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 118;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 119;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -961,8 +961,9 @@
   const coreKeyOf = n => coreWords(n).join('');
   const canonKey = n => sameMap()[coreKeyOf(n)] || coreKeyOf(n);
   const routeKeyOf = (o, d) => canonKey(o) + '|' + canonKey(d);           // ไม่สนตัวพิมพ์/Co., Ltd./Resort/Hotel ฯลฯ
-  let libIdx = null;
+  let libIdx = null, libSig = '';
   function libFor(o, d) {
+    const sig = (window.MAP_LIBRARY || []).length + '|' + JSON.stringify(sameMap()); if (sig !== libSig) { libIdx = null; libSig = sig; }   // คลังหรือ "ที่เดียวกัน" เปลี่ยน (เช่น ซิงก์ค่าตั้งจากเครื่องอื่น) → สร้างดัชนีใหม่
     if (!libIdx) { libIdx = {}; (window.MAP_LIBRARY || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(e => { libIdx[routeKeyOf(e.origin, e.dest)] = e; }); }
     return libIdx[routeKeyOf(o, d)] || null;
   }
