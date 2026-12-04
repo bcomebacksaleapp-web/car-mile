@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 115;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 116;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -455,7 +455,7 @@
         L.editTrip && el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn', onclick: () => file.click() }, [ic('map'), 'เปลี่ยนรูปแผนที่']), el('button', { type: 'button', class: 'btn', onclick: pull }, ic('download'), 'ดึงรูปเก่า'), el('button', { type: 'button', class: 'btn', onclick: pickLib }, ic('map'), 'เลือกจากคลัง')),
         status, el('div', { class: 'lbl' }, 'ต้นทาง (Origin)', cOrigin), el('div', { class: 'lbl' }, 'ปลายทาง (Destination)', cDest),
         el('label', {}, 'ระยะทาง (km)', f.km), el('div', { class: 'row small' }, el('button', { type: 'button', class: 'btn', onclick: saveKm }, ic('check', 'sm'), 'บันทึกระยะทางไว้ใช้คราวหน้า'), kmHint), preview, file);
-      L.refresh = (n, total) => { nav.hidden = n > 1 && !L.editTrip; title.textContent = L.editTrip ? 'แก้ไขเที่ยว' : `เที่ยวที่ ${n} / รูปแผนที่ที่ ${n}`; rm.hidden = !!L.editTrip || n <= 2 && total <= 2 && false || (n <= 1); };
+      L.refresh = (n, total) => { nav.hidden = n > 1 && !L.editTrip; const k = existing() + n; title.textContent = L.editTrip ? 'แก้ไขเที่ยว' : `เที่ยวที่ ${k} / รูปแผนที่ที่ ${k}`; rm.hidden = !!L.editTrip || n <= 2 && total <= 2 && false || (n <= 1); };
       showPrev();
       if (L.editTrip && !curImg()) resolveRouteImg(L.editTrip.origin, L.editTrip.dest).then(r => { if (r && L.img === undefined) { L.img = r.img; showPrev(); status.textContent = 'พบรูปแผนที่เก่าของเส้นทางนี้ — กด "บันทึกการแก้ไข" เพื่อใช้'; } else if (!r) whyNoMap(L.editTrip.origin, L.editTrip.dest).then(w => { status.textContent = 'ยังไม่มีรูป: ' + w; }); });
       return L;
@@ -470,7 +470,7 @@
       dayInfo.className = 'small ' + (ex + add > MAX_DAY ? 'warn' : 'muted');
       if (edit) { const tot = ex + 1, r = MAX_DAY - tot; addBtn.hidden = false; addBtn.disabled = r <= 0; addBtn.replaceChildren(r > 0 ? ic('plus') : '', r > 0 ? `เพิ่มเที่ยวใหม่ของวันนี้ (มี ${tot}/${MAX_DAY})` : `ครบ ${MAX_DAY} เที่ยวต่อวันแล้ว`); return; }
       addBtn.hidden = false; const room = MAX_DAY - ex - n;
-      addBtn.disabled = room <= 0; addBtn.replaceChildren(room > 0 ? ic('plus') : '', room > 0 ? `เพิ่มเที่ยว/รูปที่ ${n + 1} (สูงสุด ${MAX_DAY} ต่อวัน)` : `ครบ ${MAX_DAY} เที่ยวต่อวันแล้ว`);
+      addBtn.disabled = room <= 0; addBtn.replaceChildren(room > 0 ? ic('plus') : '', room > 0 ? `เพิ่มเที่ยว/รูปที่ ${ex + n + 1} (สูงสุด ${MAX_DAY} ต่อวัน)` : `ครบ ${MAX_DAY} เที่ยวต่อวันแล้ว`);
     }
     legBox.addEventListener('input', () => updDay()); legBox.addEventListener('change', () => setTimeout(updDay, 0));
     function renderLegs() { legBox.replaceChildren(...legs.map(l => l.card)); legs.forEach((l, i) => l.refresh(i + 1, legs.length)); updDay(); }
@@ -487,10 +487,12 @@
     } else if (edit) addLeg(edit);
     else {
       const slots = Math.max(1, Math.min(2 - existing(), MAX_DAY - existing()));   // ค่าเริ่มต้นให้รวมวันละ 2 เที่ยว (วันที่มีเที่ยวแล้ว เหลือช่องว่างแค่ที่ขาด; ต้องการเพิ่มกด ＋)
-      addLeg(skipCopy || existing() >= 2 ? {} : { origin: base ? base.dest : '', dest: base ? base.origin : '' });   // หลังลบ หรือวันที่มี 2 เที่ยวแล้ว: ช่องว่างจริง ไม่เสนอเที่ยวกลับจากเที่ยวสุดท้าย (ไม่งั้นดูเหมือนเที่ยวที่ลบกลับมา)
-      if (slots >= 2) addLeg({});
+      const dayLast = list.filter(t => t.date === date.value).sort((a, b) => (a.order || 0) - (b.order || 0)).pop();
+      if (dayLast) addLeg({ origin: dayLast.dest });                              // วันที่มีเที่ยวแล้ว: เที่ยวใหม่ต่อจากเที่ยวสุดท้าย (ต้นทาง = ปลายทางเดิม ปลายทางให้เลือกเอง)
+      else addLeg(skipCopy || existing() >= 2 ? {} : { origin: base ? base.dest : '', dest: base ? base.origin : '' });   // หลังลบ หรือวันที่มี 2 เที่ยวแล้ว: ช่องว่างจริง ไม่เสนอเที่ยวกลับจากเที่ยวสุดท้าย (ไม่งั้นดูเหมือนเที่ยวที่ลบกลับมา)
+      if (slots >= 2 && !dayLast) addLeg({});
     }
-    date.addEventListener('change', () => { updDay(); S.addDay = date.value; document.querySelectorAll('#v-trips .daychip').forEach(c => c.classList.toggle('on', c.dataset.d === date.value)); });
+    date.addEventListener('change', () => { legs.forEach((l, i) => l.refresh(i + 1, legs.length)); updDay(); S.addDay = date.value; document.querySelectorAll('#v-trips .daychip').forEach(c => c.classList.toggle('on', c.dataset.d === date.value)); });
     updDay();
     window.onpaste = e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/')); if (!it || S.view !== 'trips') return; const t = active || legs.find(l => !l.hasImg()) || legs[0]; if (t) t.setFile(it.getAsFile()); };
 
