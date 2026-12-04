@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 114;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 115;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -347,7 +347,7 @@
     const existing = () => list.filter(t => t.date === date.value && (!edit || t.id !== edit.id)).length;
     const legs = []; let active = null;
     const legBox = el('div', {}), dayInfo = el('div', { class: 'small' });
-    const addBtn = el('button', { type: 'button', class: 'btn wide', onclick: () => { if (existing() + legs.length >= MAX_DAY) return; addLeg({}); } });
+    const addBtn = el('button', { type: 'button', class: 'btn wide', onclick: () => { if (edit) { if (existing() + 1 >= MAX_DAY) return; S.editId = null; S.addNew = true; S.skipCopy = true; S.addDay = edit.date; S.pendingImg = undefined; rTrips(); return; } if (existing() + legs.length >= MAX_DAY) return; addLeg({}); } });   // โหมดแก้ไข: ปุ่มนี้ = เพิ่มเที่ยวใหม่ของวันเดียวกัน
 
     const navBox = () => {                                                          // ลูกศรซ้าย/ขวา: เลื่อนดู/แก้ไขเที่ยวต่างๆ "ของวันที่เลือก" (ไม่ใช่ทั้งสัปดาห์)
       const day = edit ? edit.date : date.value, seq = list.filter(t => t.date === day).sort((a, b) => (a.order || 0) - (b.order || 0)), i = edit ? seq.findIndex(t => t.id === edit.id) : seq.length;
@@ -468,7 +468,8 @@
       const ex = existing(), n = legs.length, add = edit ? 1 : legs.filter(l => l.valid()).length;
       dayInfo.textContent = `วันนี้บันทึกแล้ว ${ex} เที่ยว · กำลังเพิ่ม ${edit ? 0 : add} เที่ยว (รวม ${ex + add}/${MAX_DAY})` + (ex + add > MAX_DAY ? ' — เกินที่กำหนด ลดช่องหรือเลือกวันอื่น' : '');
       dayInfo.className = 'small ' + (ex + add > MAX_DAY ? 'warn' : 'muted');
-      addBtn.hidden = !!edit; const room = MAX_DAY - ex - n;
+      if (edit) { const tot = ex + 1, r = MAX_DAY - tot; addBtn.hidden = false; addBtn.disabled = r <= 0; addBtn.replaceChildren(r > 0 ? ic('plus') : '', r > 0 ? `เพิ่มเที่ยวใหม่ของวันนี้ (มี ${tot}/${MAX_DAY})` : `ครบ ${MAX_DAY} เที่ยวต่อวันแล้ว`); return; }
+      addBtn.hidden = false; const room = MAX_DAY - ex - n;
       addBtn.disabled = room <= 0; addBtn.replaceChildren(room > 0 ? ic('plus') : '', room > 0 ? `เพิ่มเที่ยว/รูปที่ ${n + 1} (สูงสุด ${MAX_DAY} ต่อวัน)` : `ครบ ${MAX_DAY} เที่ยวต่อวันแล้ว`);
     }
     legBox.addEventListener('input', () => updDay()); legBox.addEventListener('change', () => setTimeout(updDay, 0));
