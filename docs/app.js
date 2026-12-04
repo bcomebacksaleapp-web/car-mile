@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 117;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 118;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -1082,7 +1082,7 @@
     const memo = {}, pids = new Set(); let ok = 0; pullCore.why = {};
     for (const t of trips) {
       const key = routeKeyOf(t.origin, t.dest); if (!(key in memo)) memo[key] = await resolveRouteImg(t.origin, t.dest);
-      const r = memo[key]; if (!r) { const w = await whyNoMap(t.origin, t.dest); pullCore.why[w] = (pullCore.why[w] || 0) + 1; continue; }
+      const r = memo[key]; if (!r) { const w = await whyNoMap(t.origin, t.dest) + ` [${fmtD(t.date)} ${t.origin} → ${t.dest}]`; pullCore.why[w] = (pullCore.why[w] || 0) + 1; continue; }
       await DB.put('imgs', Object.assign({ id: t.id }, r.img)); t.imgSig = r.img.sig; t.mapSrc = mapSrcOf(r.img, key); t.updatedAt = Date.now(); await DB.put('trips', t); pids.add(t.periodId); ok++;
     }
     for (const id of pids) { const p = await DB.get('periods', id); if (p && !p.deleted) await touch(p); }

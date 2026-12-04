@@ -1,7 +1,7 @@
-// Car Mile service worker — v117
+// Car Mile service worker — v118
 // App files: network-first (always the newest version when online, cached copy only as an offline fallback).
 // CDN libraries / fonts: cache-first. Map library pictures: never intercepted.
-const V = 'carmile-v117';
+const V = 'carmile-v118';
 const FILES = ['./', 'index.html', 'classic.css', 'modern.css', 'app.js', 'db.js', 'sync.js', 'xlsx-builder.js', 'template.js', 'seed-places.js', 'map-library.js', 'firebase-config.js', 'manifest.json', 'icon-192.png'];
 
 self.addEventListener('install', e => {
