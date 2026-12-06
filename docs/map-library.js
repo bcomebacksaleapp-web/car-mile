@@ -524,10 +524,10 @@ window.MAP_LIBRARY = [
   "dest": "Kokubo Rock Ice"
  },
  {
-  "file": "2025-10-07 Kokubo Rock Ice to Home (Lat Pla Khao).jpg",
+  "file": "2025-10-07 Kokubo Rock Ice to B Planning.jpg",
   "date": "2025-10-07",
   "origin": "Kokubo Rock Ice",
-  "dest": "Home (Lat Pla Khao)"
+  "dest": "B Planning Co.,Ltd."
  },
  {
   "file": "2025-10-06 Home (Lat Pla Khao) to Yanagawa Techno Forge.jpg",
