@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 119;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 120;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -502,6 +502,7 @@
       if (!rows.length && !edit && existing() > 0 && !legs.some(l => l.any())) {        // ฟอร์มว่าง แต่วันนี้มีเที่ยวบันทึกไว้แล้ว (ด้านขวา) = ไม่มีอะไรต้องเพิ่ม ไม่ใช่ข้อผิดพลาด
         S.addDay = advanceDay(p, date.value); S.pendingImg = undefined; toast(`วันนี้บันทึกไว้แล้ว ${existing()} เที่ยว — ไม่มีเที่ยวใหม่ที่ต้องเพิ่ม`); return rTrips();
       }
+      if (!rows.length && !edit && !legs.some(l => l.any())) return toast('วันนี้ยังไม่มีเที่ยว และไม่ได้กรอกอะไร — ไม่มีอะไรให้บันทึก (ถ้าไม่ได้เดินทางให้ติ๊ก "ข้ามวัน" หรือเลือกวันถัดไปด้านบน)');   // ฟอร์มว่างเปล่า (เช่น ลบเที่ยวของวันออกหมดแล้ว) ไม่ใช่ข้อผิดพลาด
       if (!rows.length) return toast('กรอกต้นทางและปลายทางอย่างน้อย 1 เที่ยว', true);
       if (legs.some(l => !l.valid() && l.any())) return toast('มีช่องที่กรอกไม่ครบ (ต้องมีต้นทางและปลายทาง) — กรอกให้ครบหรือเอาช่องนั้นออก', true);
       if (existing() + rows.length > MAX_DAY) return toast(`1 วันบันทึกได้สูงสุด ${MAX_DAY} เที่ยว`, true);
