@@ -803,7 +803,12 @@
     const all = localStorage.getItem('cm_scope') !== 'one';
     root.append(el('div', { class: 'card' }, el('h3', {}, 'ส่งออกเป็น .xlsx'),
       el('label', { class: 'chk' }, el('input', { type: 'checkbox', ...(all ? { checked: '' } : {}), onchange: e => { localStorage.setItem('cm_scope', e.target.checked ? 'all' : 'one'); rExport(); } }), ' รวมทุกสัปดาห์ในไฟล์เดียว (สะสม — เก่าสุดอยู่หน้าแรก)'),
-      el('p', { class: 'muted small' }, 'ถ้าไฟล์เกิน 30 MB ระบบจะไม่ลบทีละแท็ป แต่ลบแท็ปที่เก่าที่สุดทีเดียวเป็นก้อน 5 แท็ป (1 แท็ป = ฟอร์ม + Map ของ 1 สัปดาห์) แล้วตรวจขนาดอีกครั้ง')));
+      el('p', { class: 'muted small' }, 'ถ้าไฟล์เกิน 30 MB ระบบจะไม่ลบทีละแท็ป แต่ลบแท็ปที่เก่าที่สุดทีเดียวเป็นก้อน 5 แท็ป (1 แท็ป = ฟอร์ม + Map ของ 1 สัปดาห์) แล้วตรวจขนาดอีกครั้ง'),
+      el('h4', {}, 'รูปแบบไฟล์'),
+      el('div', { class: 'chips solo' }, [['B', 'Type B · ฟอร์มต้นฉบับ'], ['A', 'Type A · แบบเดิม']].map(([v, l]) => el('button', { class: 'chip' + (xType() === v ? ' on' : ''), onclick: () => { localStorage.setItem('cm_xtype', v); rExport(); } }, l))),
+      xType() === 'B'
+        ? el('p', { class: 'small' }, '📝 หมายเหตุ Type B — เหมือนไฟล์ต้นฉบับ 100%: ใช้ชีตฟอร์มต้นฉบับตรง ๆ ล็อกชีตเหมือนเดิม สูตรครบทุกช่อง (รวม AB43 =X37*5) หมายเหตุ (comment) ช่องลายเซ็นเหมือนเดิม สเกลพิมพ์ฟอร์ม 100% / หน้า Map 53% แถวสูง 23.25 — กรอกเฉพาะช่องที่ต้นฉบับเปิดให้กรอก (วันที่ ต้นทาง ปลายทาง ระยะ) ไม่ปลดล็อกชีต')
+        : el('p', { class: 'muted small' }, 'Type A — แบบเดิมของแอป: ชีตไม่ล็อก ไม่มีสูตร AB43 สเกลพิมพ์ 96% / Map 80% (หน้า PDF จะต่างจากไฟล์ต้นฉบับ)')));
     const fIssues = verifyFuel(S.trips); const ps = plan(all); let total =ps.reduce((s, p) => s + p.size, 0), drop = 0;
     while (total > LIMIT * 0.95 && ps.length - drop > 5) { for (let k = 0; k < 5; k++) { total -= ps[drop].size; drop++; } }   // ตรงกับ doExport: ลบเป็นก้อน 5 แท็ป
     const box = el('div', { class: 'card' }, el('h3', {}, `แท็ปที่จะอยู่ในไฟล์ (${ps.length - drop})`));
@@ -816,6 +821,7 @@
     if (!S.settings.name) root.append(el('p', { class: 'warn' }, '⚠ ยังไม่ได้ตั้งชื่อผู้ขอ/เลขทะเบียน — ไปที่แท็บตั้งค่า'));
   }
 
+  const xType = () => localStorage.getItem('cm_xtype') === 'A' ? 'A' : 'B';      // Type B = ฟอร์มต้นฉบับ (ค่าเริ่มต้น), Type A = แบบเดิมของแอป
   const DROP_BLOCK = 5, canDrop = ps => ps.length > DROP_BLOCK;      // ไม่ลบทีละแท็ป: เมื่อไฟล์เกิน 30 MB ลบเก่าสุดทีเดียวเป็นก้อน 5 แท็ป (1 แท็ป = ฟอร์ม + Map ของ 1 สัปดาห์) และต้องเหลือแท็ปอย่างน้อย 1
   async function doExport(all, btn, prog) {
     btn.disabled = true;
@@ -834,7 +840,9 @@
       let buf;
       for (;;) {
         prog.textContent = `กำลังสร้างไฟล์… ${ps.length} แท็ป`; await new Promise(r => setTimeout(r, 30));
-        buf = await CarMileXlsx.build({ templateB64: window.TEMPLATE_B64, periods: ps, imgs, settings: S.settings, appDate: iso(new Date()) });
+        buf = xType() === 'B'
+          ? await CarMileXlsxOriginal.build({ templateB64: window.TEMPLATE_ORIG_B64, periods: ps, imgs, settings: S.settings, appDate: iso(new Date()), periodName: CarMileXlsx.periodName, phImgs: CarMileXlsx.PH_IMG })
+          : await CarMileXlsx.build({ templateB64: window.TEMPLATE_B64, periods: ps, imgs, settings: S.settings, appDate: iso(new Date()) });
         if (buf.byteLength <= LIMIT || !canDrop(ps)) break;
         for (let k = 0; k < DROP_BLOCK; k++) { dropped.push(CarMileXlsx.periodName(ps[0])); ps.shift(); }
       }

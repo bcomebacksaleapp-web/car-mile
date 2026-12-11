@@ -8,7 +8,7 @@ import os, re, shutil
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(SRC, 'docs')
-FILES = ['index.html', 'classic.css', 'modern.css', 'app.js', 'db.js', 'sync.js', 'xlsx-builder.js', 'template.js',
+FILES = ['index.html', 'classic.css', 'modern.css', 'app.js', 'db.js', 'sync.js', 'xlsx-builder.js', 'xlsx-builder-original.js', 'template.js', 'template-original.js',
          'seed-places.js', 'map-library.js', 'firebase-config.js', 'manifest.json', 'sw.js', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 
 os.makedirs(OUT, exist_ok=True)

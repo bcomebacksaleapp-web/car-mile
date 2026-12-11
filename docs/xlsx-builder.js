@@ -171,6 +171,6 @@
     return fixDrawings(await wb.xlsx.writeBuffer());
   }
 
-  const api = { build, periodName, estimate, breakdown, MAX_ROWS, TOLL };
+  const api = { build, periodName, estimate, breakdown, MAX_ROWS, TOLL, PH_IMG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CarMileXlsx = api;
 })(typeof window !== 'undefined' ? window : globalThis);
