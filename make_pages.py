@@ -11,6 +11,16 @@ OUT = os.path.join(SRC, 'docs')
 FILES = ['index.html', 'classic.css', 'modern.css', 'app.js', 'db.js', 'sync.js', 'xlsx-builder.js', 'xlsx-builder-original.js', 'template.js', 'template-original.js',
          'seed-places.js', 'map-library.js', 'firebase-config.js', 'manifest.json', 'sw.js', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 
+# thumbnails for the library picker (small, fast on slow internet) - generated for any picture that has none
+try:
+    from PIL import Image
+    TH = os.path.join(SRC, 'map-library', 'thumbs'); os.makedirs(TH, exist_ok=True)
+    for f in os.listdir(os.path.join(SRC, 'map-library')):
+        s = os.path.join(SRC, 'map-library', f)
+        if os.path.isfile(s) and f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')) and not os.path.exists(os.path.join(TH, f)):
+            im = Image.open(s).convert('RGB'); im.thumbnail((260, 560)); im.save(os.path.join(TH, f), 'JPEG', quality=70)
+except ImportError:
+    print('Pillow missing - thumbnails skipped')
 os.makedirs(OUT, exist_ok=True)
 for name in os.listdir(OUT):                                  # clear the contents (not the folder itself - it may be open in a terminal/editor)
     p = os.path.join(OUT, name)

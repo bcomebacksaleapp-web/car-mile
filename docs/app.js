@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 124;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 125;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -915,7 +915,7 @@
   async function cacheLibAll() {                                                         // โหลดรูปคลังทั้งหมดเก็บในแคชของเบราว์เซอร์ ครั้งเดียว ต่อไปเปิดดู/เลือก/ดึงรูปได้เร็วแม้เน็ตช้า
     const info = document.getElementById('libcacheinfo'), btn = document.getElementById('libcachebtn'); if (!('caches' in window)) return toast('เบราว์เซอร์นี้เก็บแคชไม่ได้', true);
     const c = await caches.open('carmile-maplib'), list = window.MAP_LIBRARY || []; let done = 0, fail = 0; if (btn) btn.disabled = true;
-    const queue = list.slice(), worker = async () => { while (queue.length) { const e = queue.shift(), u = new URL('map-library/' + encodeURIComponent(e.file), location.href).href; try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); else fail++; } } catch (x) { fail++; } done++; if (info) info.textContent = `${done}/${list.length}` + (fail ? ` · ไม่สำเร็จ ${fail}` : ''); } };
+    const queue = list.slice(), worker = async () => { while (queue.length) { const e = queue.shift(); for (const pre of ['map-library/thumbs/', 'map-library/']) { const u = new URL(pre + encodeURIComponent(e.file), location.href).href; try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); else if (pre.length > 14) fail++; } } catch (x) { if (pre.length > 14) fail++; } } done++; if (info) info.textContent = `${done}/${list.length}` + (fail ? ` · ไม่สำเร็จ ${fail}` : ''); } };
     await Promise.all([worker(), worker(), worker(), worker()]); if (btn) btn.disabled = false;
     toast(fail ? `เก็บรูปในเครื่องแล้ว ${list.length - fail}/${list.length} (ไม่สำเร็จ ${fail} — กดซ้ำได้)` : `เก็บรูปคลัง ${list.length} รูปไว้ในเครื่องแล้ว`, !!fail);
   }
@@ -1170,7 +1170,7 @@
       grid.replaceChildren(); const nq = normName(q);
       const list = (window.MAP_LIBRARY || []).filter(e => !nq || normName(e.origin + e.dest).includes(nq));
       list.slice(0, limit).forEach(e => grid.append(el('button', { type: 'button', class: 'libitem', title: `${e.origin} → ${e.dest} (${fmtD(e.date)})`, onclick: () => { dlg.close(); onPick(e); } },
-        el('img', { src: 'map-library/' + encodeURIComponent(e.file), loading: 'lazy', alt: '' }), el('small', {}, `${e.origin} → ${e.dest}`))));
+        el('img', { src: 'map-library/thumbs/' + encodeURIComponent(e.file), loading: 'lazy', decoding: 'async', alt: '', onerror: ev => { const full = 'map-library/' + encodeURIComponent(e.file); if (!ev.target.src.endsWith(full)) ev.target.src = full; } }), el('small', {}, `${e.origin} → ${e.dest}`))));
       if (list.length > limit) grid.append(el('button', { type: 'button', class: 'btn libmore', onclick: () => { limit += 24; draw(); } }, `แสดงเพิ่ม (เหลือ ${list.length - limit})`));
       if (!list.length) grid.append(el('p', { class: 'muted' }, 'ไม่พบรูปที่ตรงกับคำค้น'));
     };
