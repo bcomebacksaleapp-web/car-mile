@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 123;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 124;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -912,6 +912,13 @@
     };
     dlg.showModal(); draw();
   }
+  async function cacheLibAll() {                                                         // โหลดรูปคลังทั้งหมดเก็บในแคชของเบราว์เซอร์ ครั้งเดียว ต่อไปเปิดดู/เลือก/ดึงรูปได้เร็วแม้เน็ตช้า
+    const info = document.getElementById('libcacheinfo'), btn = document.getElementById('libcachebtn'); if (!('caches' in window)) return toast('เบราว์เซอร์นี้เก็บแคชไม่ได้', true);
+    const c = await caches.open('carmile-maplib'), list = window.MAP_LIBRARY || []; let done = 0, fail = 0; if (btn) btn.disabled = true;
+    const queue = list.slice(), worker = async () => { while (queue.length) { const e = queue.shift(), u = new URL('map-library/' + encodeURIComponent(e.file), location.href).href; try { if (!(await c.match(u))) { const r = await fetch(u); if (r.ok) await c.put(u, r); else fail++; } } catch (x) { fail++; } done++; if (info) info.textContent = `${done}/${list.length}` + (fail ? ` · ไม่สำเร็จ ${fail}` : ''); } };
+    await Promise.all([worker(), worker(), worker(), worker()]); if (btn) btn.disabled = false;
+    toast(fail ? `เก็บรูปในเครื่องแล้ว ${list.length - fail}/${list.length} (ไม่สำเร็จ ${fail} — กดซ้ำได้)` : `เก็บรูปคลัง ${list.length} รูปไว้ในเครื่องแล้ว`, !!fail);
+  }
   function rSettings() {
     const root = $('#v-settings'); root.replaceChildren();
     const s = S.settings;
@@ -933,6 +940,7 @@
     el('button', { class: 'btn primary block', onclick: async () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); s.places = places.value.split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean); await saveSettings(); toast('บันทึกข้อมูลในฟอร์มแล้ว'); } }, 'บันทึก')));
     const libCard = el('div', { class: 'card' }, el('h3', {}, 'โฟลเดอร์แผนที่เก่า (map-library)'), el('p', { class: 'small', id: 'libdirinfo' }, '⏳'),
       el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: pickLibDir }, ic('folder', 'sm'), 'เลือก/เปลี่ยนโฟลเดอร์'), el('button', { class: 'btn', onclick: async () => { const n = await scanLibDir(true); toast(n < 0 ? 'ยังไม่ได้อนุญาตโฟลเดอร์' : `อ่านโฟลเดอร์แล้ว พบรูปใหม่ ${n} รูป`, n < 0); rSettings(); } }, 'อ่านโฟลเดอร์ใหม่'), el('button', { class: 'btn', onclick: clearLibDir }, 'ใช้ค่าเริ่มต้น')),
+      el('div', { class: 'row' }, el('button', { class: 'btn', id: 'libcachebtn', onclick: cacheLibAll }, '⬇ ดาวน์โหลดรูปคลังไว้ในเครื่อง (ใช้ตอนเน็ตช้า)'), el('span', { class: 'muted small', id: 'libcacheinfo' }, '')),
       el('p', { class: 'muted small' }, 'เลือกโฟลเดอร์ไหนก็ได้ที่เก็บรูป Google Maps ตั้งชื่อไฟล์เป็น "2026-11-23 ต้นทาง to ปลายทาง.jpg" แอปจะดึงรูปจากที่นั่นก่อน ถ้าไม่เลือกใช้โฟลเดอร์ map-library ในโฟลเดอร์แอป (ใช้ Chrome/Edge)'));
     root.append(libCard);
     libDirGet(false).then(async d => { const h = libDir || (await DB.get('meta', 'libdir') || {}).handle, i = document.getElementById('libdirinfo'); if (i) i.textContent = h ? `ใช้โฟลเดอร์: ${h.name}` + (d ? '' : ' (ต้องอนุญาตอีกครั้ง — กด "อ่านโฟลเดอร์ใหม่")') : `ใช้ค่าเริ่มต้น: map-library ในโฟลเดอร์แอป (${(window.MAP_LIBRARY || []).length} รูป)`; });
