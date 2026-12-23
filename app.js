@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 127;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 128;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -26,7 +26,7 @@
   const PROVINCES = ["กรุงเทพมหานคร", "กระบี่", "กาญจนบุรี", "กาฬสินธุ์", "กำแพงเพชร", "ขอนแก่น", "จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ชัยนาท", "ชัยภูมิ", "ชุมพร", "เชียงราย", "เชียงใหม่", "ตรัง", "ตราด", "ตาก", "นครนายก", "นครปฐม", "นครพนม", "นครราชสีมา", "นครศรีธรรมราช", "นครสวรรค์", "นนทบุรี", "นราธิวาส", "น่าน", "บึงกาฬ", "บุรีรัมย์", "ปทุมธานี", "ประจวบคีรีขันธ์", "ปราจีนบุรี", "ปัตตานี", "พระนครศรีอยุธยา", "พะเยา", "พังงา", "พัทลุง", "พิจิตร", "พิษณุโลก", "เพชรบุรี", "เพชรบูรณ์", "แพร่", "ภูเก็ต", "มหาสารคาม", "มุกดาหาร", "แม่ฮ่องสอน", "ยโสธร", "ยะลา", "ร้อยเอ็ด", "ระนอง", "ระยอง", "ราชบุรี", "ลพบุรี", "ลำปาง", "ลำพูน", "เลย", "ศรีสะเกษ", "สกลนคร", "สงขลา", "สตูล", "สมุทรปราการ", "สมุทรสงคราม", "สมุทรสาคร", "สระแก้ว", "สระบุรี", "สิงห์บุรี", "สุโขทัย", "สุพรรณบุรี", "สุราษฎร์ธานี", "สุรินทร์", "หนองคาย", "หนองบัวลำภู", "อ่างทอง", "อำนาจเจริญ", "อุดรธานี", "อุตรดิตถ์", "อุทัยธานี", "อุบลราชธานี"];
   const placeProv = n => (S.settings.placeProvince || {})[n] || '';
   const placeLabel = n => withIcon(n).concat(placeProv(n) ? [' #' + placeProv(n)] : []);
-  const xlName = n => n + (S.settings.provinceInExcel !== false && placeProv(n) ? ' #' + placeProv(n) : '');
+  const xlName = n => n + (S.settings.provinceInExcel !== false && placeProv(n) ? ' ' + placeProv(n) : '');
   const provList = () => el('datalist', { id: 'provinces' }, PROVINCES.map(x => el('option', { value: x })));
   const guessType = n => /^home\b|\bhome \(|บ้าน|\bhouse\b/i.test(n) ? 'home' : /resort|hotel|\binn\b|residence|\bplace\b/i.test(n) ? 'hotel' : /co\.|ltd|chemical|forge|metal|yuken|\btkl\b|tkl |tfo|panasonic|\bbpc\b|sika|matsui|azbil|\bkew\b|saraya|dai ichi|ieat|kokubo|amtec|mfg|ueno|yushiro|hanwa|factory|temco/i.test(n) ? 'factory' : '';   // เดาเบื้องต้นจากชื่อ — แก้ได้ในแท็บจัดการ
   // กฎระยะทางต่อชีท: ขั้นต่ำ kmMin (ค่าเริ่มต้น 300) – สูงสุด kmMax (ค่าเริ่มต้น 480) · 0 = ไม่ใช้ด้านนั้น · ปรับได้ในตั้งค่า
@@ -850,7 +850,7 @@
       const noMap = ps.flatMap(p => p.trips.filter(t => !S.imgInfo[t.id]).map(t => ({ p, t })));
       if (noMap.length && !confirm(`🗺 มี ${noMap.length} เที่ยวที่ยังไม่มีรูปแผนที่ (จำนวนรูปต้องเท่ากับจำนวนเที่ยว):\n` + noMap.slice(0, 8).map(x => `• ${CarMileXlsx.periodName(x.p)} · ${fmtD(x.t.date)} ${x.t.origin} → ${x.t.dest}`).join('\n') + (noMap.length > 8 ? `\n…และอีก ${noMap.length - 8} เที่ยว` : '') + '\n\nเที่ยวเหล่านี้จะเป็นกรอบ "NO MAP IMAGE" ในไฟล์ Export ต่อหรือไม่?')) { prog.textContent = 'ยกเลิกการ Export — ยังขาดรูปแผนที่'; btn.disabled = false; return; }
       const imgs = {}; for (const p of ps) for (const t of p.trips) if (S.imgInfo[t.id]) imgs[t.id] = S.imgInfo[t.id];
-      ps = ps.map(p => Object.assign({}, p, { trips: p.trips.map(t => Object.assign({}, t, { origin: xlName(t.origin), dest: xlName(t.dest), toll: 0 })) }));   // "ชื่อ #จังหวัด" ในไฟล์ Excel
+      ps = ps.map(p => Object.assign({}, p, { trips: p.trips.map(t => Object.assign({}, t, { origin: xlName(t.origin), dest: xlName(t.dest), toll: 0 })) }));   // "ชื่อ จังหวัด" ในไฟล์ Excel
       let buf;
       for (;;) {
         prog.textContent = `กำลังสร้างไฟล์… ${ps.length} แท็ป`; await new Promise(r => setTimeout(r, 30));
@@ -949,7 +949,7 @@
       el('label', {}, 'เตือนถ้าระยะรวมชีท น้อยกว่า (km)', el('input', { type: 'number', min: '0', inputmode: 'numeric', value: s.kmMin == null ? 300 : s.kmMin, onchange: e => { s.kmMin = e.target.value === '' ? 300 : Math.max(0, Number(e.target.value)); saveSettings(); } })),
       el('label', {}, 'เตือนถ้าเกิน (km)', el('input', { type: 'number', min: '0', inputmode: 'numeric', value: s.kmMax == null ? 480 : s.kmMax, onchange: e => { s.kmMax = e.target.value === '' ? 480 : Math.max(0, Number(e.target.value)); saveSettings(); } }))),
     el('p', { class: 'muted small' }, 'ปรับเกณฑ์เตือนระยะทางรวมต่อชีทได้ทุกเมื่อ · ใส่ 0 = ไม่เตือนด้านนั้น · ค่าตั้งต้น 300 / 480 km'),
-    el('label', { class: 'chk' }, el('input', { type: 'checkbox', ...(s.provinceInExcel === false ? {} : { checked: '' }), onchange: e => { s.provinceInExcel = e.target.checked; saveSettings(); } }), ' ใส่ "#จังหวัด" ต่อท้ายชื่อสถานที่ในไฟล์ Excel (ถ้าตั้งจังหวัดไว้)'),
+    el('label', { class: 'chk' }, el('input', { type: 'checkbox', ...(s.provinceInExcel === false ? {} : { checked: '' }), onchange: e => { s.provinceInExcel = e.target.checked; saveSettings(); } }), ' ใส่ "จังหวัด" ต่อท้ายชื่อสถานที่ในไฟล์ Excel (ถ้าตั้งจังหวัดไว้)'),
     el('label', {}, 'สถานที่ที่ใช้บ่อย', places),
     el('button', { class: 'btn primary block', onclick: async () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); s.places = places.value.split(String.fromCharCode(10)).map(x => x.trim()).filter(Boolean); await saveSettings(); toast('บันทึกข้อมูลในฟอร์มแล้ว'); } }, 'บันทึก')));
     const libCard = el('div', { class: 'card' }, el('h3', {}, 'โฟลเดอร์แผนที่เก่า (map-library)'), el('p', { class: 'small', id: 'libdirinfo' }, '⏳'),
