@@ -1,8 +1,8 @@
-// Car Mile service worker — v126
+// Car Mile service worker — v127
 // App files: network-first (always the newest version when online, cached copy only as an offline fallback).
 // CDN libraries / fonts: cache-first. Map library pictures: cache-first in a persistent cache (carmile-maplib).
-const V = 'carmile-v126', LIB = 'carmile-maplib';
-const FILES = ['./', 'index.html', 'classic.css', 'modern.css', 'app.js', 'db.js', 'sync.js', 'xlsx-builder.js', 'xlsx-builder-original.js', 'template.js', 'template-original.js', 'seed-places.js', 'map-library.js', 'firebase-config.js', 'manifest.json', 'icon-192.png'];
+const V = 'carmile-v127', LIB = 'carmile-maplib';
+const FILES = ['./', 'index.html', 'classic.css', 'modern.css', 'app.js', 'db.js', 'sync.js', 'xlsx-builder.js', 'xlsx-builder-original.js', 'template.js', 'seed-places.js', 'map-library.js', 'firebase-config.js', 'manifest.json', 'icon-192.png'];
 
 self.addEventListener('install', e => {
   // precache straight from the network (cache:'reload'), never from the browser's HTTP cache — that was serving stale copies

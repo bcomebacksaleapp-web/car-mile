@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const APP_V = 126;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
+  const APP_V = 127;                                   // ต้องตรงกับเลขเวอร์ชันใน sw.js และ ?v= ใน index.html
   const LIMIT = 30 * 1024 * 1024;
   const MAX_DAY = 5;                                              // เที่ยวสูงสุดต่อวัน
   const $ = s => document.querySelector(s);
@@ -806,8 +806,9 @@
       el('p', { class: 'muted small' }, 'ถ้าไฟล์เกิน 30 MB ระบบจะไม่ลบทีละแท็ป แต่ลบแท็ปที่เก่าที่สุดทีเดียวเป็นก้อน 5 แท็ป (1 แท็ป = ฟอร์ม + Map ของ 1 สัปดาห์) แล้วตรวจขนาดอีกครั้ง'),
       el('h4', {}, 'รูปแบบไฟล์'),
       el('div', { class: 'chips solo' }, [['B', 'Type B · ฟอร์มต้นฉบับ'], ['A', 'Type A · แบบเดิม']].map(([v, l]) => el('button', { class: 'chip' + (xType() === v ? ' on' : ''), onclick: () => { localStorage.setItem('cm_xtype', v); rExport(); } }, l))),
+      xType() === 'B' ? origFormRow() : null,
       xType() === 'B'
-        ? el('p', { class: 'small' }, '📝 หมายเหตุ Type B — เหมือนไฟล์ต้นฉบับ 100%: ใช้ชีตฟอร์มต้นฉบับตรง ๆ ล็อกชีตเหมือนเดิม สูตรครบทุกช่อง (รวม AB43 =X37*5) หมายเหตุ (comment) ช่องลายเซ็นเหมือนเดิม สเกลพิมพ์ฟอร์ม 100% / หน้า Map 53% แถวสูง 23.25 — กรอกเฉพาะช่องที่ต้นฉบับเปิดให้กรอก (วันที่ ต้นทาง ปลายทาง ระยะ) ไม่ปลดล็อกชีต')
+        ? el('p', { class: 'small' }, '📝 Type B — กรอกลงไฟล์ต้นฉบับของเจ้าของโดยตรง: รหัสล็อกชีตเดิม สูตร หมายเหตุ และการตั้งค่าพิมพ์คงเดิม กรอกเฉพาะช่องที่ต้นฉบับเปิดให้แก้ ช่องที่ล็อกไว้ (เช่น ชื่อ/ทะเบียนรถ) คงค่าตามไฟล์ · ไฟล์ที่แนบเก็บเฉพาะในเครื่องนี้ ต้องแนบครั้งเดียวต่อเครื่อง')
         : el('p', { class: 'muted small' }, 'Type A — แบบเดิมของแอป: ชีตไม่ล็อก ไม่มีสูตร AB43 สเกลพิมพ์ 96% / Map 80% (หน้า PDF จะต่างจากไฟล์ต้นฉบับ)')));
     const fIssues = verifyFuel(S.trips); const ps = plan(all); let total =ps.reduce((s, p) => s + p.size, 0), drop = 0;
     while (total > LIMIT * 0.95 && ps.length - drop > 5) { for (let k = 0; k < 5; k++) { total -= ps[drop].size; drop++; } }   // ตรงกับ doExport: ลบเป็นก้อน 5 แท็ป
@@ -823,7 +824,20 @@
 
   const xType = () => localStorage.getItem('cm_xtype') === 'A' ? 'A' : 'B';      // Type B = ฟอร์มต้นฉบับ (ค่าเริ่มต้น), Type A = แบบเดิมของแอป
   const DROP_BLOCK = 5, canDrop = ps => ps.length > DROP_BLOCK;      // ไม่ลบทีละแท็ป: เมื่อไฟล์เกิน 30 MB ลบเก่าสุดทีเดียวเป็นก้อน 5 แท็ป (1 แท็ป = ฟอร์ม + Map ของ 1 สัปดาห์) และต้องเหลือแท็ปอย่างน้อย 1
+  const origForm = () => DB.get('meta', 'origform');                              // ไฟล์ต้นฉบับของเจ้าของ เก็บเฉพาะในเครื่องนี้ ไม่ซิงก์ ไม่ขึ้นเว็บ
+  function origFormRow() {
+    const info = el('span', { class: 'small muted' }, '⏳'), inp = el('input', { type: 'file', accept: '.xlsx', hidden: '' });
+    inp.addEventListener('change', async () => {
+      const f = inp.files[0]; if (!f) return;
+      try { const bytes = new Uint8Array(await f.arrayBuffer()); await CarMileXlsxOriginal.check(bytes); await DB.put('meta', { key: 'origform', name: f.name, bytes }); toast('แนบไฟล์ต้นฉบับแล้ว'); rExport(); }
+      catch (e) { toast(e.message || String(e), true); }
+    });
+    origForm().then(r => { info.textContent = r ? `ใช้ไฟล์: ${r.name}` : '⚠ ยังไม่ได้แนบไฟล์ต้นฉบับ — แนบก่อน Export Type B'; info.className = 'small ' + (r ? 'muted' : 'warn'); });
+    return el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => inp.click() }, '📎 แนบ/เปลี่ยนไฟล์ต้นฉบับ (.xlsx)'), info, inp);
+  }
   async function doExport(all, btn, prog) {
+    const orig = xType() === 'B' ? await origForm() : null;
+    if (xType() === 'B' && !orig) return toast('แนบไฟล์ต้นฉบับของเจ้าของก่อน (ปุ่ม 📎 ด้านบน)', true);
     btn.disabled = true;
     try {
       let ps = plan(all); const dropped = [];
@@ -841,7 +855,7 @@
       for (;;) {
         prog.textContent = `กำลังสร้างไฟล์… ${ps.length} แท็ป`; await new Promise(r => setTimeout(r, 30));
         buf = xType() === 'B'
-          ? await CarMileXlsxOriginal.build({ templateB64: window.TEMPLATE_ORIG_B64, periods: ps, imgs, settings: S.settings, appDate: iso(new Date()), periodName: CarMileXlsx.periodName, phImgs: CarMileXlsx.PH_IMG })
+          ? await CarMileXlsxOriginal.build({ templateBytes: orig.bytes, periods: ps, imgs, settings: S.settings, appDate: iso(new Date()), periodName: CarMileXlsx.periodName, phImgs: CarMileXlsx.PH_IMG })
           : await CarMileXlsx.build({ templateB64: window.TEMPLATE_B64, periods: ps, imgs, settings: S.settings, appDate: iso(new Date()) });
         if (buf.byteLength <= LIMIT || !canDrop(ps)) break;
         for (let k = 0; k < DROP_BLOCK; k++) { dropped.push(CarMileXlsx.periodName(ps[0])); ps.shift(); }

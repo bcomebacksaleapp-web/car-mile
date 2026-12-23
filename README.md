@@ -10,9 +10,8 @@
   Rules ล็อกอีเมลเจ้าของ (ดู skill web-firestore-sync) และเพิ่มโดเมน github.io ใน Authorized domains
 
 ## รูปแบบไฟล์ Export (เลือกได้ที่แท็บ Export)
-- **Type B · ฟอร์มต้นฉบับ (ค่าเริ่มต้น)** — `xlsx-builder-original.js` + `template-original.js`: ใช้ XML ของชีตฟอร์มต้นฉบับตรง ๆ
+- **Type B · ฟอร์มต้นฉบับ (ค่าเริ่มต้น)** — `xlsx-builder-original.js`: แนบไฟล์ฟอร์มของเจ้าของในแท็บ Export (เก็บเฉพาะในเครื่อง) แล้วแอปกรอกลงไฟล์นั้นโดยตรง คงรหัสล็อกชีต สูตร หมายเหตุ และการตั้งค่าพิมพ์เดิม เขียนเฉพาะช่องที่ไม่ได้ล็อก
   ล็อกชีตเหมือนเดิม สูตรครบ (รวม AB43), comment ช่องลายเซ็น, สเกลพิมพ์ 100% / Map 53% แถว 23.25 — กรอกเฉพาะช่องที่ต้นฉบับปลดล็อกไว้
 - **Type A · แบบเดิม** — `xlsx-builder.js` (ExcelJS) เหมือนเวอร์ชันก่อนหน้า
 
-สร้าง template-original.js ใหม่จากไฟล์ต้นฉบับ: `python tools/make_template_original.py "Car Mile Form Company car2.xlsx" tpl.xlsx template-original.js`
 เทียบไฟล์ที่ Export กับต้นฉบับ: ใช้ `compare()` ใน `tools/compare.py`

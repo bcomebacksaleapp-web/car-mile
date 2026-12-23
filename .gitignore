@@ -2,3 +2,4 @@
 .impeccable/
 *.bak*
 __pycache__/
+.claude/skills
